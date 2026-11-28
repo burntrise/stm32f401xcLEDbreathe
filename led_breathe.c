@@ -30,7 +30,7 @@ int main(void)
     led_init();
     tim2_init();
     int slot = 0;
-
+    int pwm_cycles = 0;
     for (;;)
     {
         if ((TIM2->SR & TIM_SR_UIF) != 0)
@@ -50,6 +50,11 @@ int main(void)
             if (slot == 100)
             {
                 slot = 0; // resets when slot reaches value=100
+                pwm_cycles++;
+            }
+            if (pwm_cycles == 50)
+            {
+                pwm_cycles = 0; // start adc conversion here
             }
         }
     }
