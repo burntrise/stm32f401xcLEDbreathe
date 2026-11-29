@@ -1,6 +1,11 @@
 #include <stdint.h>
 #include <stm32f401xc.h>
 
+#define LED_DIM_ON_TIME_US 2500
+#define LED_DIM_ON_TIME_US_BRIGHT 7500
+#define PWM_CYCLE_COUNT_INPUT 50
+#define ADC_RAW_THRESHOLD 1000
+
 static void led_init()
 {
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIOCEN;
@@ -46,7 +51,7 @@ int main(void)
     adc1_init();
     tim2_init();
     int pwm_cycles = 0;
-    int target = 2500; // led on-time in us, starts at 25%
+    int target = LED_DIM_ON_TIME_US; // led on-time in us, starts at 25%
     for (;;)
     {
         int pos = TIM2->CNT; // current position in the pwm cycle in us
@@ -63,7 +68,7 @@ int main(void)
             TIM2->SR = 0;
             pwm_cycles++;
         }
-        if (pwm_cycles == 50)
+        if (pwm_cycles == PWM_CYCLE_COUNT_INPUT)
         {
             pwm_cycles = 0;
             ADC1->CR2 |= ADC_CR2_SWSTART; // start one measurement every 500 ms
@@ -72,13 +77,13 @@ int main(void)
         {
             int raw = (int)ADC1->DR; // reading DR also clears EOC
             // use the adc reading to pick 25% or 75% brightness
-            if (raw < 1000)
+            if (raw < ADC_RAW_THRESHOLD)
             {
-                target = 2500;
+                target = LED_DIM_ON_TIME_US;
             }
             else
             {
-                target = 7500;
+                target = LED_DIM_ON_TIME_US_BRIGHT;
             }
         }
     }

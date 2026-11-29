@@ -58,7 +58,7 @@ The script creates `build/led_breathe.elf` and `build/led_breathe.bin`. To reuse
 
 ## Check both brightness levels
 
-Change the number in `if (raw < 1000)` in `led_breathe.c`, rebuild, and flash each variant:
+Change `ADC_RAW_THRESHOLD` at the top of `led_breathe.c`, rebuild, and flash each variant:
 
 | Test threshold | Expected result after the first conversion |
 | ---: | --- |
