@@ -1,6 +1,6 @@
 # STM32 software PWM on PC13
 
-This firmware drives the onboard active-low LED on a Black Pill with an STM32F401CC. With a 16 MHz TIM2 clock, the counter advances once per microsecond and wraps every 10 ms. The main loop reads the counter directly and turns the LED on for the first 2500 µs of each period. The resulting PWM frequency is 100 Hz, with the LED on for 25% of each period.
+This firmware drives the onboard active-low LED on a Black Pill with an STM32F401CC. With a 16 MHz TIM2 clock, the counter advances once per microsecond and wraps every 10 ms. The main loop reads the counter directly to drive the LED at 100 Hz. Every 500 ms it starts an ADC reading from the internal temperature sensor. A raw value below 1000 selects 25% duty cycle. A value of 1000 or above selects 75%.
 
 ## Build
 
@@ -23,4 +23,4 @@ Enter the STM32 bootloader by holding BOOT0 while pressing RESET. With `dfu-util
 sudo dfu-util -d 0483:df11 -a 0 -s 0x08000000 -D build/led_breathe.bin
 ```
 
-After a successful download, reset the board with BOOT0 released. To compare brightness levels, change `pos < 2500u` to `pos < 7500u`, rebuild, and flash again.
+After a successful download, reset the board with BOOT0 released. To check both brightness levels, rebuild and flash with the ADC threshold set to 0 for 75% duty cycle, then 4096 for 25%.

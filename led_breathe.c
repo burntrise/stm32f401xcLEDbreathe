@@ -22,16 +22,20 @@ static void tim2_init()
     while ((TIM2->SR & TIM_SR_UIF) == 0) {}
     TIM2->SR = 0;
     TIM2->CR1 |= TIM_CR1_CEN;
-    // one event per 10ms
+    // one timer update per 10 ms
 }
+
 static void adc1_init()
 {
     RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
     (void)RCC->APB2ENR;
+    // select channel 16 for the internal temperature sensor
     ADC1->SQR3 &= ~0b11111;
     ADC1->SQR3 |= 16;
+    // give channel 16 480 adc clock cycles to sample the voltage
     ADC1->SMPR1 &= ~(0b111 << 18);
     ADC1->SMPR1 |= (0b111 << 18);
+    // enable the sensor, then power on adc1
     ADC->CCR |= ADC_CCR_TSVREFE;
     ADC1->CR2 |= ADC_CR2_ADON;
 }
@@ -42,28 +46,40 @@ int main(void)
     adc1_init();
     tim2_init();
     int pwm_cycles = 0;
+    int target = 2500; // led on-time in us, starts at 25%
     for (;;)
     {
-        int pos = TIM2->CNT;
-        if (pos < 2500)
+        int pos = TIM2->CNT; // current position in the pwm cycle in us
+        if (pos < target)
         {
             GPIOC->ODR &= ~(0b1 << 13);
-
         }
         else
         {
             GPIOC->ODR |= (0b1 << 13);
-
         }
         if ((TIM2->SR & TIM_SR_UIF) != 0)
         {
             TIM2->SR = 0;
             pwm_cycles++;
-
         }
         if (pwm_cycles == 50)
         {
             pwm_cycles = 0;
+            ADC1->CR2 |= ADC_CR2_SWSTART; // start one measurement every 500 ms
+        }
+        if ((ADC1->SR & ADC_SR_EOC) != 0)
+        {
+            int raw = (int)ADC1->DR; // reading DR also clears EOC
+            // use the adc reading to pick 25% or 75% brightness
+            if (raw < 1000)
+            {
+                target = 2500;
+            }
+            else
+            {
+                target = 7500;
+            }
         }
     }
 }
